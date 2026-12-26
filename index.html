@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
   <title>MADINA HANDLOOM - Billing App</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -923,7 +925,7 @@
       }
 
       // ============================================================
-      // STORAGE & 10-DAY AUTO-CLEANUP LOGIC
+      // STORAGE & 90-DAY AUTO-CLEANUP LOGIC
       // ============================================================
       function loadItems() {
         try {
@@ -1642,7 +1644,7 @@
       });
 
       // ============================================================
-      // RECENT BILLS (LAST 10 DAYS)
+      // RECENT BILLS (LAST 90 DAYS)
       // ============================================================
       function renderRecentBills() {
         if (bills.length === 0) {
