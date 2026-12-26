@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MADINA HANDLOOM - Billing App</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Hide number input spinners for cleaner mobile editing */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Print containers hidden on screen */
+    .print-only-container {
+      display: none;
+    }
+
+    /* Dedicated Print Styling for Receipts & Reports */
+    @media print {
+      @page {
+        margin: 2mm;
+        size: auto;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      /* Hide the entire interactive app shell when printing */
+      body.print-mode-receipt > header,
+      body.print-mode-receipt > main,
+      body.print-mode-report > header,
+      body.print-mode-report > main,
+      .no-print {
+        display: none !important;
+      }
+      body.print-mode-receipt #receipt-print-area {
+        display: block !important;
+        width: 54mm !important;
+        max-width: 54mm !important;
+        margin: 0 !important;
+        padding: 1mm 2mm !important;
+        color: #000000 !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+        font-size: 9.5px !important;
+        line-height: 1.25 !important;
+      }
+      body.print-mode-report #report-print-area {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+        padding: 4mm !important;
+        color: #000000 !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+      }
+      .receipt-dashed {
+        border-bottom: 1px dashed #000000 !important;
+      }
+      .receipt-solid {
+        border-bottom: 1.5px solid #000000 !important;
+      }
+      .receipt-solid-top {
+        border-top: 1.5px solid #000000 !important;
+      }
+    }
+
+    /* Color Theme Variables */
+    :root,
+    [data-theme="emerald"] {
+      --accent-bg: #059669;
+      --accent-hover: #047857;
+      --accent-text: #047857;
+      --accent-soft: #ecfdf5;
+      --accent-border: #34d399;
+      --header-bg: #0f172a;
+      --nav-bg: #1e293b;
+    }
+    [data-theme="blue"] {
+      --accent-bg: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #60a5fa;
+      --header-bg: #172554;
+      --nav-bg: #1e3a8a;
+    }
+    [data-theme="amber"] {
+      --accent-bg: #d97706;
+      --accent-hover: #b45309;
+      --accent-text: #b45309;
+      --accent-soft: #fffbeb;
+      --accent-border: #fbbf24;
+      --header-bg: #451a03;
+      --nav-bg: #78350f;
+    }
+    [data-theme="slate"] {
+      --accent-bg: #475569;
+      --accent-hover: #334155;
+      --accent-text: #334155;
+      --accent-soft: #f8fafc;
+      --accent-border: #94a3b8;
+      --header-bg: #020617;
+      --nav-bg: #0f172a;
+    }
+
+    header.theme-header {
+      background-color: var(--header-bg) !important;
+    }
+    nav.theme-nav {
+      background-color: var(--nav-bg) !important;
+    }
+    .theme-btn-accent {
+      background-color: var(--accent-bg) !important;
+      color: #ffffff !important;
+    }
+    .theme-btn-accent:hover {
+      background-color: var(--accent-hover) !important;
+    }
+    .theme-text-accent {
+      color: var(--accent-text) !important;
+    }
+    .theme-dashed-accent {
+      border-color: var(--accent-border) !important;
+      color: var(--accent-text) !important;
+    }
+    .theme-dashed-accent:hover {
+      background-color: var(--accent-soft) !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header (3 Menu Items: Items, Billing, Report) -->
+  <header class="no-print sticky top-0 z-30 bg-slate-900 text-white shadow-md theme-header">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">MADINA HANDLOOM</h1>
+          <p class="text-xs text-slate-300">Main Road, beside Geeta Photo Studio</p>
+          <p class="text-[11px] text-slate-400">Ph: +91 9393997609, +91 8310337932</p>
+        </div>
+
+        <!-- Theme Switcher Dots (Mobile & Desktop) -->
+        <div class="flex items-center gap-1.5 bg-black/25 px-2.5 py-1.5 rounded-full" title="Change Color Theme" aria-label="Color Theme Switcher">
+          <button type="button" data-theme-choice="emerald" title="Emerald Green" class="w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white transition hover:scale-110"></button>
+          <button type="button" data-theme-choice="blue" title="Royal Blue" class="w-4 h-4 rounded-full bg-blue-500 ring-1 ring-white/40 transition hover:scale-110"></button>
+          <button type="button" data-theme-choice="amber" title="Warm Amber" class="w-4 h-4 rounded-full bg-amber-500 ring-1 ring-white/40 transition hover:scale-110"></button>
+          <button type="button" data-theme-choice="slate" title="Classic Slate" class="w-4 h-4 rounded-full bg-slate-500 ring-1 ring-white/40 transition hover:scale-110"></button>
+        </div>
+      </div>
+
+      <!-- Three Menu Tabs -->
+      <nav class="flex bg-slate-800 p-1 rounded-xl w-full sm:w-auto gap-1 theme-nav" role="tablist" aria-label="Main Menu">
+        <button
+          id="tab-items"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 text-slate-300 hover:text-white"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          Items
+        </button>
+        <button
+          id="tab-billing"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 theme-btn-accent shadow"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+          </svg>
+          Billing
+        </button>
+        <button
+          id="tab-report"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 text-slate-300 hover:text-white"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Report
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-6 space-y-6">
+
+    <!-- Toast Notification Banner (No alert() used) -->
+    <div id="toast-container" class="no-print fixed bottom-4 right-4 left-4 sm:left-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (No confirm() used) -->
+    <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+        <p id="confirm-message" class="text-sm text-slate-600">Are you sure you want to proceed?</p>
+        <div id="confirm-summary" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm space-y-1.5"></div>
+        <div class="flex gap-3 justify-end pt-2">
+          <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Cancel
+          </button>
+          <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bill View/Print Modal -->
+    <div id="view-bill-modal" class="no-print hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden my-auto">
+        <div class="flex items-center justify-between px-5 py-3.5 bg-slate-50 border-b border-slate-200">
+          <h3 class="font-bold text-slate-800">Saved Bill Receipt</h3>
+          <button id="close-view-modal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="view-bill-content" class="p-5 max-h-[65vh] overflow-y-auto">
+          <!-- Receipt preview rendered here -->
+        </div>
+        <div class="flex gap-3 justify-end px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex-wrap">
+          <button id="modal-close-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-200 text-slate-800 hover:bg-slate-300 transition">
+            Close
+          </button>
+          <button id="modal-whatsapp-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#25D366] hover:bg-[#1ebe5d] text-white transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.625.846 5.059 2.284 7.033l-1.497 5.47 5.596-1.468c1.908 1.258 4.187 1.965 6.617 1.965 6.627 0 12-5.373 12-12s-5.373-12-12-12z"/>
+            </svg>
+            Send on WhatsApp
+          </button>
+          <button id="modal-print-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print Receipt
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION 1: ITEMS CATALOG TAB               -->
+    <!-- ========================================== -->
+    <section id="section-items" class="hidden no-print space-y-6">
+      <!-- Add / Edit Item Form Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 id="item-form-title" class="text-lg font-bold text-slate-900">Add New Item</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Items are saved permanently in your browser and never auto-deleted.</p>
+          </div>
+          <span id="editing-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            Editing Mode
+          </span>
+        </div>
+
+        <form id="item-form" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+          <input type="hidden" id="item-id" />
+
+          <div class="sm:col-span-5">
+            <label for="item-name" class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Item Name *</label>
+            <input
+              type="text"
+              id="item-name"
+              required
+              placeholder="e.g., Cotton Bedsheet"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+            />
+          </div>
+
+          <div class="sm:col-span-3">
+            <label for="item-unit" class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Unit Type *</label>
+            <select
+              id="item-unit"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+            >
+              <option value="Qty">Qty</option>
+              <option value="Kg">Kg</option>
+              <option value="Meter">Meter</option>
+              <option value="Piece">Piece</option>
+              <option value="Pack">Pack</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="item-price" class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Default Price (₹) *</label>
+            <input
+              type="number"
+              id="item-price"
+              required
+              min="0"
+              step="0.01"
+              placeholder="0.00"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+            />
+          </div>
+
+          <div class="sm:col-span-12 flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="submit"
+              id="item-submit-btn"
+              class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Save Item
+            </button>
+            <button
+              type="button"
+              id="item-cancel-btn"
+              class="hidden px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition"
+            >
+              Cancel Edit
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Saved Items List Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">Saved Items Catalog</h2>
+          <span id="items-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+            0 items
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4 sm:px-6">Item Name</th>
+                <th class="py-3 px-4">Unit</th>
+                <th class="py-3 px-4 text-right">Default Price</th>
+                <th class="py-3 px-4 sm:px-6 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="items-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="items-empty-state" class="hidden py-10 px-4 text-center text-slate-500 text-sm">
+          No items added yet. Use the form above to create your first item.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECTION 2: BILLING TAB                     -->
+    <!-- ========================================== -->
+    <section id="section-billing" class="space-y-6">
+
+      <!-- Active Bill Card -->
+      <div id="bill-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+
+        <!-- Shop Header -->
+        <div class="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">MADINA HANDLOOM</h2>
+            <p class="text-sm text-slate-600 font-medium mt-0.5">Main Road, beside Geeta Photo Studio</p>
+            <p class="text-xs sm:text-sm text-slate-600 font-medium">Ph: +91 9393997609, +91 8310337932</p>
+          </div>
+          <div class="text-left sm:text-right text-sm space-y-0.5">
+            <div class="font-bold text-slate-900">
+              Bill No: <span id="bill-number-display" class="text-emerald-700 font-mono">#MH-0001</span>
+            </div>
+            <div class="text-slate-600 text-xs sm:text-sm" id="bill-date-display">Date: --</div>
+          </div>
+        </div>
+
+        <!-- Optional Customer Details -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="customer-name" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Customer Name (Optional)</label>
+            <input
+              type="text"
+              id="customer-name"
+              placeholder="Walk-in Customer"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+          <div>
+            <label for="customer-phone" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">Phone Number (Optional)</label>
+            <input
+              type="tel"
+              id="customer-phone"
+              placeholder="e.g., 9876543210"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Dynamic Billing Rows Table -->
+        <div class="space-y-3">
+          <div class="hidden md:grid md:grid-cols-12 gap-2 px-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div class="col-span-4">Item</div>
+            <div class="col-span-2">Unit</div>
+            <div class="col-span-2 text-right">Price (₹)</div>
+            <div class="col-span-2 text-right">Qty / Wt</div>
+            <div class="col-span-1 text-right">Total</div>
+            <div class="col-span-1 text-center">Del</div>
+          </div>
+
+          <div id="billing-rows-container" class="space-y-2.5">
+            <!-- Dynamic rows inserted here -->
+          </div>
+
+          <button
+            type="button"
+            id="add-row-btn"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border-2 border-dashed border-emerald-400 text-emerald-700 hover:bg-emerald-50 text-sm font-semibold transition flex items-center justify-center gap-2 theme-dashed-accent"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            + Add Item Row
+          </button>
+        </div>
+
+        <!-- Grand Total Bar -->
+        <div class="border-t-2 border-slate-900 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="text-xs text-slate-500">
+            <span id="bill-items-summary">0 item(s)</span> in this bill. Thank you for shopping with us!
+          </div>
+          <div class="flex items-baseline justify-between sm:justify-end gap-3 bg-slate-900 text-white px-5 py-3 rounded-xl">
+            <span class="text-sm font-semibold uppercase tracking-wide text-slate-300">Grand Total</span>
+            <span id="grand-total-display" class="text-2xl font-extrabold tracking-tight">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Billing Action Buttons -->
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <button
+            type="button"
+            id="save-bill-btn"
+            class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 theme-btn-accent"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Save Bill
+          </button>
+
+          <button
+            type="button"
+            id="print-bill-btn"
+            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print Receipt
+          </button>
+
+          <button
+            type="button"
+            id="whatsapp-bill-btn"
+            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.625.846 5.059 2.284 7.033l-1.497 5.47 5.596-1.468c1.908 1.258 4.187 1.965 6.617 1.965 6.627 0 12-5.373 12-12s-5.373-12-12-12z"/>
+            </svg>
+            Send on WhatsApp
+          </button>
+
+          <button
+            type="button"
+            id="clear-bill-btn"
+            class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Bills Section (Last 90 Days) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Recent Bills (Last 90 Days)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Stored locally in this browser only. Bills older than 90 days are automatically deleted.
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Auto-cleanup: 90 days
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4 sm:px-6">Bill No</th>
+                <th class="py-3 px-4">Date & Time</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4 text-right">Total</th>
+                <th class="py-3 px-4 sm:px-6 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recent-bills-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="bills-empty-state" class="hidden py-10 px-4 text-center text-slate-500 text-sm">
+          No bills saved in the last 90 days. Generate a bill above and click <strong>Save Bill</strong>.
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECTION 3: REPORT TAB                      -->
+    <!-- ========================================== -->
+    <section id="section-report" class="hidden space-y-6">
+
+      <!-- Report Filter Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Sales Report</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Filter bills by custom dates (available for the last 90 days).</p>
+          </div>
+          <button
+            type="button"
+            id="print-report-btn"
+            class="self-start sm:self-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print Report
+          </button>
+        </div>
+
+        <!-- Date Pickers & Quick Presets -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-4">
+            <label for="report-from-date" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">From Date</label>
+            <input
+              type="date"
+              id="report-from-date"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="report-to-date" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">To Date</label>
+            <input
+              type="date"
+              id="report-to-date"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+          <div class="sm:col-span-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              id="preset-today"
+              class="flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition whitespace-nowrap"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              id="preset-7days"
+              class="flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition whitespace-nowrap"
+            >
+              Last 7 Days
+            </button>
+            <button
+              type="button"
+              id="preset-10days"
+              class="flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white border border-emerald-600 transition whitespace-nowrap"
+            >
+              Last 90 Days
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Bills</p>
+            <p id="kpi-total-bills" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Revenue</p>
+            <p id="kpi-total-revenue" class="text-2xl font-extrabold text-emerald-700 mt-1">₹0.00</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Items Sold</p>
+            <p id="kpi-total-items" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Report Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900">Filtered Bills</h3>
+          <span id="report-range-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+            Last 90 Days
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4 sm:px-6">Bill No</th>
+                <th class="py-3 px-4">Date & Time</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4 text-center">Items Count</th>
+                <th class="py-3 px-4 text-right">Total Amount</th>
+                <th class="py-3 px-4 sm:px-6 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="report-bills-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="report-empty-state" class="hidden py-10 px-4 text-center text-slate-500 text-sm">
+          No bills found for the selected date range.
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Promotional Footer -->
+  <footer class="no-print py-4 px-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
+    <p class="font-medium text-slate-600">
+      Want a billing app for your shop?
+      <span class="inline-flex items-center gap-2 ml-1">
+        Contact <strong class="text-slate-900">Athar Khan</strong>:
+        <a href="tel:9738623838" class="font-bold text-emerald-700 hover:underline">9738623838</a>
+        <span class="text-slate-300">|</span>
+        <a
+          href="https://wa.me/919738623838?text=Hi%20Athar%20Khan%2C%20I%20saw%20the%20MADINA%20HANDLOOM%20billing%20app%20and%20want%20one%20for%20my%20shop."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-semibold text-emerald-700 hover:underline"
+        >
+          WhatsApp
+        </a>
+      </span>
+    </p>
+  </footer>
+
+  <!-- Dedicated Thermal / Receipt Print Container -->
+  <div id="receipt-print-area" class="print-only-container"></div>
+
+  <!-- Dedicated Report Print Container -->
+  <div id="report-print-area" class="print-only-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CONSTANTS & LOCALSTORAGE KEYS
+      // ============================================================
+      const STORAGE_KEYS = {
+        ITEMS: 'madina_hanloom_items_v1',
+        BILLS: 'madina_hanloom_bills_v1',
+        BILL_COUNTER: 'madina_hanloom_bill_counter_v1',
+        THEME: 'madina_hanloom_theme_v1'
+      };
+      const RETENTION_DAYS = 90;
+      const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
+      // Default starter items seeded only if catalog is completely empty on first load
+      const DEFAULT_SEED_ITEMS = [
+        { id: 'item_seed_1', name: 'Cotton Bedsheet', unit: 'Piece', price: 450 },
+        { id: 'item_seed_2', name: 'Silk Saree', unit: 'Piece', price: 1850 },
+        { id: 'item_seed_3', name: 'Handloom Towel', unit: 'Qty', price: 180 }
+      ];
+
+      // ============================================================
+      // STATE
+      // ============================================================
+      let items = [];
+      let bills = [];
+      let activeTab = 'billing';
+      let currentBillRows = [];
+      let currentBillNumber = '';
+      let currentBillDate = new Date();
+      let confirmCallback = null;
+      let activeViewedBill = null;
+      let activeReportPreset = '10days';
+
+      // ============================================================
+      // DOM REFERENCES
+      // ============================================================
+      const tabItemsBtn = document.getElementById('tab-items');
+      const tabBillingBtn = document.getElementById('tab-billing');
+      const tabReportBtn = document.getElementById('tab-report');
+      const sectionItems = document.getElementById('section-items');
+      const sectionBilling = document.getElementById('section-billing');
+      const sectionReport = document.getElementById('section-report');
+
+      // Items DOM
+      const itemForm = document.getElementById('item-form');
+      const itemIdInput = document.getElementById('item-id');
+      const itemNameInput = document.getElementById('item-name');
+      const itemUnitInput = document.getElementById('item-unit');
+      const itemPriceInput = document.getElementById('item-price');
+      const itemSubmitBtn = document.getElementById('item-submit-btn');
+      const itemCancelBtn = document.getElementById('item-cancel-btn');
+      const itemFormTitle = document.getElementById('item-form-title');
+      const editingBadge = document.getElementById('editing-badge');
+      const itemsTableBody = document.getElementById('items-table-body');
+      const itemsEmptyState = document.getElementById('items-empty-state');
+      const itemsCountBadge = document.getElementById('items-count-badge');
+
+      // Billing DOM
+      const billNumberDisplay = document.getElementById('bill-number-display');
+      const billDateDisplay = document.getElementById('bill-date-display');
+      const customerNameInput = document.getElementById('customer-name');
+      const customerPhoneInput = document.getElementById('customer-phone');
+      const billingRowsContainer = document.getElementById('billing-rows-container');
+      const addRowBtn = document.getElementById('add-row-btn');
+      const grandTotalDisplay = document.getElementById('grand-total-display');
+      const billItemsSummary = document.getElementById('bill-items-summary');
+      const saveBillBtn = document.getElementById('save-bill-btn');
+      const printBillBtn = document.getElementById('print-bill-btn');
+      const whatsappBillBtn = document.getElementById('whatsapp-bill-btn');
+      const clearBillBtn = document.getElementById('clear-bill-btn');
+      const recentBillsBody = document.getElementById('recent-bills-body');
+      const billsEmptyState = document.getElementById('bills-empty-state');
+
+      // Report DOM
+      const reportFromDateInput = document.getElementById('report-from-date');
+      const reportToDateInput = document.getElementById('report-to-date');
+      const presetTodayBtn = document.getElementById('preset-today');
+      const preset7DaysBtn = document.getElementById('preset-7days');
+      const preset10DaysBtn = document.getElementById('preset-10days');
+      const printReportBtn = document.getElementById('print-report-btn');
+      const kpiTotalBills = document.getElementById('kpi-total-bills');
+      const kpiTotalRevenue = document.getElementById('kpi-total-revenue');
+      const kpiTotalItems = document.getElementById('kpi-total-items');
+      const reportRangeBadge = document.getElementById('report-range-badge');
+      const reportBillsBody = document.getElementById('report-bills-body');
+      const reportEmptyState = document.getElementById('report-empty-state');
+
+      // Modals, Toast & Print Containers
+      const toastContainer = document.getElementById('toast-container');
+      const confirmModal = document.getElementById('confirm-modal');
+      const confirmTitle = document.getElementById('confirm-title');
+      const confirmMessage = document.getElementById('confirm-message');
+      const confirmSummary = document.getElementById('confirm-summary');
+      const confirmCancelBtn = document.getElementById('confirm-cancel');
+      const confirmOkBtn = document.getElementById('confirm-ok');
+
+      const viewBillModal = document.getElementById('view-bill-modal');
+      const viewBillContent = document.getElementById('view-bill-content');
+      const closeViewModalBtn = document.getElementById('close-view-modal');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+      const modalWhatsappBtn = document.getElementById('modal-whatsapp-btn');
+      const modalPrintBtn = document.getElementById('modal-print-btn');
+      const receiptPrintArea = document.getElementById('receipt-print-area');
+      const reportPrintArea = document.getElementById('report-print-area');
+
+      // ============================================================
+      // UTILITY FUNCTIONS
+      // ============================================================
+      function formatCurrency(amount) {
+        const num = Number(amount) || 0;
+        return '₹' + num.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function formatDateTime(dateInput) {
+        const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+        return d.toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+      }
+
+      function toDateInputValue(date) {
+        const d = date instanceof Date ? date : new Date(date);
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function escapeHtml(str) {
+        if (str == null) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        const bgClass = type === 'error'
+          ? 'bg-red-600 text-white'
+          : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
+
+        toast.className = `${bgClass} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 opacity-0 translate-y-2`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function openConfirm(title, message, onConfirm, options = {}) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+
+        if (options.summaryHtml) {
+          confirmSummary.innerHTML = options.summaryHtml;
+          confirmSummary.classList.remove('hidden');
+        } else {
+          confirmSummary.innerHTML = '';
+          confirmSummary.classList.add('hidden');
+        }
+
+        confirmOkBtn.textContent = options.confirmText || 'Delete';
+        confirmOkBtn.className = options.confirmClass || 'px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition';
+
+        confirmCallback = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        confirmSummary.innerHTML = '';
+        confirmSummary.classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // ============================================================
+      // STORAGE & 10-DAY AUTO-CLEANUP LOGIC
+      // ============================================================
+      function loadItems() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.ITEMS);
+          if (raw === null) {
+            items = [...DEFAULT_SEED_ITEMS];
+            saveItems();
+          } else {
+            const parsed = JSON.parse(raw);
+            items = Array.isArray(parsed) ? parsed : [];
+          }
+        } catch (err) {
+          console.error('Failed to load items:', err);
+          items = [];
+        }
+      }
+
+      function saveItems() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items));
+        } catch (err) {
+          showToast('Storage error: could not save items.', 'error');
+        }
+      }
+
+      function cleanupOldBills(billList) {
+        const now = Date.now();
+        return billList.filter((bill) => {
+          if (!bill || !bill.createdAt) return false;
+          const billTime = new Date(bill.createdAt).getTime();
+          if (Number.isNaN(billTime)) return false;
+          return (now - billTime) <= RETENTION_MS;
+        });
+      }
+
+      function loadAndCleanupBills() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.BILLS);
+          const parsed = raw ? JSON.parse(raw) : [];
+          const validList = Array.isArray(parsed) ? parsed : [];
+          const cleaned = cleanupOldBills(validList);
+
+          if (cleaned.length !== validList.length) {
+            localStorage.setItem(STORAGE_KEYS.BILLS, JSON.stringify(cleaned));
+            const removedCount = validList.length - cleaned.length;
+            showToast(`Cleaned up ${removedCount} bill(s) older than ${RETENTION_DAYS} days.`, 'info');
+          }
+          bills = cleaned;
+        } catch (err) {
+          console.error('Failed to load bills:', err);
+          bills = [];
+        }
+      }
+
+      function saveBillsToStorage() {
+        try {
+          bills = cleanupOldBills(bills);
+          localStorage.setItem(STORAGE_KEYS.BILLS, JSON.stringify(bills));
+        } catch (err) {
+          showToast('Storage error: could not save bill.', 'error');
+        }
+      }
+
+      function getNextBillNumber() {
+        let counter = 1;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.BILL_COUNTER);
+          const parsed = parseInt(raw, 10);
+          if (!Number.isNaN(parsed) && parsed > 0) counter = parsed;
+        } catch (err) {
+          console.error('Failed to read bill counter:', err);
+        }
+        return 'MH-' + String(counter).padStart(4, '0');
+      }
+
+      function incrementBillCounter() {
+        let counter = 1;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.BILL_COUNTER);
+          const parsed = parseInt(raw, 10);
+          if (!Number.isNaN(parsed) && parsed > 0) counter = parsed;
+          localStorage.setItem(STORAGE_KEYS.BILL_COUNTER, String(counter + 1));
+        } catch (err) {
+          console.error('Failed to update bill counter:', err);
+        }
+      }
+
+      function applyTheme(themeName) {
+        const validThemes = ['emerald', 'blue', 'amber', 'slate'];
+        const chosen = validThemes.includes(themeName) ? themeName : 'emerald';
+        document.documentElement.setAttribute('data-theme', chosen);
+        try {
+          localStorage.setItem(STORAGE_KEYS.THEME, chosen);
+        } catch (err) {
+          console.error('Could not save theme:', err);
+        }
+        document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+          const isSelected = btn.dataset.themeChoice === chosen;
+          btn.classList.toggle('ring-2', isSelected);
+          btn.classList.toggle('ring-white', isSelected);
+          btn.classList.toggle('ring-1', !isSelected);
+          btn.classList.toggle('ring-white/40', !isSelected);
+          btn.classList.toggle('scale-110', isSelected);
+        });
+      }
+
+      // ============================================================
+      // TAB NAVIGATION (ITEMS, BILLING, REPORT)
+      // ============================================================
+      function switchTab(tabName) {
+        activeTab = tabName;
+
+        const isItems = tabName === 'items';
+        const isBilling = tabName === 'billing';
+        const isReport = tabName === 'report';
+
+        sectionItems.classList.toggle('hidden', !isItems);
+        sectionBilling.classList.toggle('hidden', !isBilling);
+        sectionReport.classList.toggle('hidden', !isReport);
+
+        const activeClass = 'flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 theme-btn-accent shadow';
+        const inactiveClass = 'flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 text-slate-300 hover:text-white';
+
+        tabItemsBtn.className = isItems ? activeClass : inactiveClass;
+        tabBillingBtn.className = isBilling ? activeClass : inactiveClass;
+        tabReportBtn.className = isReport ? activeClass : inactiveClass;
+
+        tabItemsBtn.setAttribute('aria-selected', String(isItems));
+        tabBillingBtn.setAttribute('aria-selected', String(isBilling));
+        tabReportBtn.setAttribute('aria-selected', String(isReport));
+
+        if (isBilling) {
+          renderBillingRows();
+        } else if (isReport) {
+          loadAndCleanupBills();
+          renderReport();
+        }
+      }
+
+      // ============================================================
+      // ITEMS CATALOG LOGIC
+      // ============================================================
+      function resetItemForm() {
+        itemForm.reset();
+        itemIdInput.value = '';
+        itemFormTitle.textContent = 'Add New Item';
+        itemSubmitBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Save Item`;
+        editingBadge.classList.add('hidden');
+        itemCancelBtn.classList.add('hidden');
+      }
+
+      function renderItemsTable() {
+        itemsCountBadge.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+        if (items.length === 0) {
+          itemsTableBody.innerHTML = '';
+          itemsEmptyState.classList.remove('hidden');
+          return;
+        }
+
+        itemsEmptyState.classList.add('hidden');
+        itemsTableBody.innerHTML = items.map((item) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                ${escapeHtml(item.unit)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-800">${formatCurrency(item.price)}</td>
+            <td class="py-3.5 px-4 sm:px-6 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-action="edit-item"
+                  data-id="${escapeHtml(item.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-action="delete-item"
+                  data-id="${escapeHtml(item.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function handleItemSubmit(e) {
+        e.preventDefault();
+        const id = itemIdInput.value.trim();
+        const name = itemNameInput.value.trim();
+        const unit = itemUnitInput.value;
+        const price = parseFloat(itemPriceInput.value);
+
+        if (!name || Number.isNaN(price) || price < 0) {
+          showToast('Please enter a valid item name and price.', 'error');
+          return;
+        }
+
+        if (id) {
+          const idx = items.findIndex((i) => i.id === id);
+          if (idx !== -1) {
+            items[idx] = { ...items[idx], name, unit, price };
+            showToast(`Updated "${name}" successfully.`);
+          }
+        } else {
+          items.push({
+            id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            unit,
+            price
+          });
+          showToast(`Added "${name}" to catalog.`);
+        }
+
+        saveItems();
+        renderItemsTable();
+        resetItemForm();
+      }
+
+      function handleItemsTableClick(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const item = items.find((i) => i.id === id);
+        if (!item) return;
+
+        if (action === 'edit-item') {
+          itemIdInput.value = item.id;
+          itemNameInput.value = item.name;
+          itemUnitInput.value = item.unit;
+          itemPriceInput.value = item.price;
+          itemFormTitle.textContent = 'Edit Item';
+          itemSubmitBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Update Item`;
+          editingBadge.classList.remove('hidden');
+          itemCancelBtn.classList.remove('hidden');
+          itemNameInput.focus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (action === 'delete-item') {
+          openConfirm(
+            'Delete Item',
+            `Are you sure you want to remove "${item.name}" from your catalog?`,
+            () => {
+              items = items.filter((i) => i.id !== id);
+              saveItems();
+              renderItemsTable();
+              showToast(`Deleted "${item.name}".`, 'info');
+            }
+          );
+        }
+      }
+
+      // ============================================================
+      // BILLING LOGIC
+      // ============================================================
+      function createEmptyRow() {
+        return {
+          rowId: 'row_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          itemId: '',
+          itemName: '',
+          unit: '-',
+          price: '',
+          qty: 1
+        };
+      }
+
+      function initNewBill() {
+        currentBillDate = new Date();
+        currentBillNumber = getNextBillNumber();
+        billNumberDisplay.textContent = '#' + currentBillNumber;
+        billDateDisplay.textContent = 'Date: ' + formatDateTime(currentBillDate);
+        customerNameInput.value = '';
+        customerPhoneInput.value = '';
+        currentBillRows = [createEmptyRow()];
+        renderBillingRows();
+        updateTotals();
+      }
+
+      function buildItemOptionsHtml(selectedId) {
+        const placeholder = `<option value="">-- Select Item --</option>`;
+        const opts = items.map((item) => {
+          const isSelected = item.id === selectedId ? 'selected' : '';
+          return `<option value="${escapeHtml(item.id)}" ${isSelected}>${escapeHtml(item.name)} (₹${Number(item.price).toFixed(2)}/${escapeHtml(item.unit)})</option>`;
+        }).join('');
+        return placeholder + opts;
+      }
+
+      function renderBillingRows() {
+        billingRowsContainer.innerHTML = currentBillRows.map((row, index) => {
+          const priceVal = row.price === '' ? '' : row.price;
+          const qtyVal = row.qty === '' ? '' : row.qty;
+          const lineTotal = (parseFloat(row.price) || 0) * (parseFloat(row.qty) || 0);
+
+          return `
+            <div data-row-id="${escapeHtml(row.rowId)}" class="grid grid-cols-12 gap-2.5 items-center bg-slate-50 md:bg-transparent p-3 md:p-0 rounded-xl border border-slate-200 md:border-0">
+              <!-- Item Dropdown -->
+              <div class="col-span-12 md:col-span-4">
+                <label class="block md:hidden text-[11px] font-semibold text-slate-500 uppercase mb-1">Item #${index + 1}</label>
+                <select
+                  data-field="itemId"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                >
+                  ${buildItemOptionsHtml(row.itemId)}
+                </select>
+              </div>
+
+              <!-- Unit Badge -->
+              <div class="col-span-4 md:col-span-2">
+                <label class="block md:hidden text-[11px] font-semibold text-slate-500 uppercase mb-1">Unit</label>
+                <div data-display="unit" class="px-3 py-2.5 rounded-xl bg-slate-100 md:bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 text-center">
+                  ${escapeHtml(row.unit || '-')}
+                </div>
+              </div>
+
+              <!-- Editable Price (Override) -->
+              <div class="col-span-4 md:col-span-2">
+                <label class="block md:hidden text-[11px] font-semibold text-slate-500 uppercase mb-1">Price (₹)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  data-field="price"
+                  value="${escapeHtml(priceVal)}"
+                  placeholder="0.00"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                />
+              </div>
+
+              <!-- Quantity / Weight -->
+              <div class="col-span-4 md:col-span-2">
+                <label class="block md:hidden text-[11px] font-semibold text-slate-500 uppercase mb-1">Qty / Wt</label>
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  data-field="qty"
+                  value="${escapeHtml(qtyVal)}"
+                  placeholder="1"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-right font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                />
+              </div>
+
+              <!-- Line Total -->
+              <div class="col-span-9 md:col-span-1 text-left md:text-right pt-1 md:pt-0">
+                <span class="md:hidden text-xs font-semibold text-slate-500 mr-1">Total:</span>
+                <span data-display="lineTotal" class="text-sm font-bold text-slate-900">
+                  ${formatCurrency(lineTotal)}
+                </span>
+              </div>
+
+              <!-- Remove Row Button -->
+              <div class="col-span-3 md:col-span-1 flex justify-end md:justify-center">
+                <button
+                  type="button"
+                  data-action="remove-row"
+                  title="Remove row"
+                  class="p-2 rounded-lg text-red-600 hover:bg-red-50 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateTotals() {
+        let grandTotal = 0;
+        let validCount = 0;
+
+        currentBillRows.forEach((row) => {
+          const lineTotal = (parseFloat(row.price) || 0) * (parseFloat(row.qty) || 0);
+          grandTotal += lineTotal;
+          if (row.itemId && (parseFloat(row.qty) || 0) > 0) {
+            validCount++;
+          }
+        });
+
+        grandTotalDisplay.textContent = formatCurrency(grandTotal);
+        billItemsSummary.textContent = `${validCount} ${validCount === 1 ? 'item' : 'items'}`;
+      }
+
+      function handleBillingRowChange(e) {
+        const rowEl = e.target.closest('[data-row-id]');
+        if (!rowEl) return;
+        const rowId = rowEl.dataset.rowId;
+        const row = currentBillRows.find((r) => r.rowId === rowId);
+        if (!row) return;
+
+        const field = e.target.dataset.field;
+        if (field === 'itemId') {
+          const selectedId = e.target.value;
+          row.itemId = selectedId;
+          const foundItem = items.find((i) => i.id === selectedId);
+          if (foundItem) {
+            row.itemName = foundItem.name;
+            row.unit = foundItem.unit;
+            row.price = foundItem.price;
+            if (!row.qty || Number(row.qty) <= 0) row.qty = 1;
+          } else {
+            row.itemName = '';
+            row.unit = '-';
+            row.price = '';
+          }
+          rowEl.querySelector('[data-display="unit"]').textContent = row.unit;
+          rowEl.querySelector('[data-field="price"]').value = row.price;
+          rowEl.querySelector('[data-field="qty"]').value = row.qty;
+        } else if (field === 'price') {
+          row.price = e.target.value;
+        } else if (field === 'qty') {
+          row.qty = e.target.value;
+        }
+
+        const lineTotal = (parseFloat(row.price) || 0) * (parseFloat(row.qty) || 0);
+        rowEl.querySelector('[data-display="lineTotal"]').textContent = formatCurrency(lineTotal);
+        updateTotals();
+      }
+
+      function handleBillingRowClick(e) {
+        const btn = e.target.closest('button[data-action="remove-row"]');
+        if (!btn) return;
+        const rowEl = btn.closest('[data-row-id]');
+        if (!rowEl) return;
+        const rowId = rowEl.dataset.rowId;
+
+        if (currentBillRows.length <= 1) {
+          currentBillRows = [createEmptyRow()];
+        } else {
+          currentBillRows = currentBillRows.filter((r) => r.rowId !== rowId);
+        }
+        renderBillingRows();
+        updateTotals();
+      }
+
+      function buildCurrentBillObject() {
+        const lineItems = currentBillRows
+          .filter((r) => r.itemId && (parseFloat(r.qty) || 0) > 0)
+          .map((r) => {
+            const price = parseFloat(r.price) || 0;
+            const qty = parseFloat(r.qty) || 0;
+            return {
+              itemId: r.itemId,
+              itemName: r.itemName,
+              unit: r.unit,
+              price,
+              qty,
+              total: price * qty
+            };
+          });
+
+        const grandTotal = lineItems.reduce((sum, item) => sum + item.total, 0);
+        return {
+          billNumber: currentBillNumber,
+          createdAt: new Date().toISOString(),
+          customerName: customerNameInput.value.trim(),
+          customerPhone: customerPhoneInput.value.trim(),
+          items: lineItems,
+          grandTotal
+        };
+      }
+
+      function handleSaveBill() {
+        const billData = buildCurrentBillObject();
+        if (billData.items.length === 0) {
+          showToast('Please select at least one item with quantity > 0.', 'error');
+          return;
+        }
+
+        const newBill = {
+          id: 'bill_' + Date.now(),
+          ...billData
+        };
+
+        bills.unshift(newBill);
+        incrementBillCounter();
+        saveBillsToStorage();
+        renderRecentBills();
+        if (activeTab === 'report') renderReport();
+
+        showToast(`Bill #${newBill.billNumber} saved (${formatCurrency(newBill.grandTotal)})!`);
+        initNewBill();
+      }
+
+      // ============================================================
+      // THERMAL RECEIPT HTML & PRINT ENGINE
+      // ============================================================
+      function buildReceiptHtml(bill) {
+        const rowsHtml = bill.items.map((it) => `
+          <tr>
+            <td style="padding:3px 2px 3px 0; vertical-align:top; text-align:left; font-weight:600; color:#000; word-break:break-word;">${escapeHtml(it.itemName)}</td>
+            <td style="padding:3px 2px; vertical-align:top; text-align:center; white-space:nowrap; color:#000;">${escapeHtml(it.qty)} ${escapeHtml(it.unit)}</td>
+            <td style="padding:3px 2px; vertical-align:top; text-align:right; white-space:nowrap; color:#000;">${Number(it.price).toFixed(0)}</td>
+            <td style="padding:3px 0 3px 2px; vertical-align:top; text-align:right; white-space:nowrap; font-weight:700; color:#000;">${Number(it.total).toFixed(0)}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div style="color:#000; font-family:'Inter', Arial, sans-serif; width:100%;">
+            <div class="receipt-solid" style="text-align:center; padding-bottom:5px; margin-bottom:5px; border-bottom:1.5px solid #000;">
+              <h2 style="margin:0; font-size:14px; font-weight:800; letter-spacing:0.3px;">MADINA HANDLOOM</h2>
+              <p style="margin:2px 0 0; font-size:9px; line-height:1.2;">Main Road, beside Geeta Photo Studio</p>
+              <p style="margin:1px 0 0; font-size:8.5px;">Ph: +91 9393997609, +91 8310337932</p>
+            </div>
+
+            <div class="receipt-dashed" style="font-size:9px; padding-bottom:5px; margin-bottom:5px; border-bottom:1px dashed #000; display:flex; justify-content:space-between; gap:4px;">
+              <div>
+                <div><strong>Bill:</strong> #${escapeHtml(bill.billNumber)}</div>
+                ${bill.customerName ? `<div><strong>Name:</strong> ${escapeHtml(bill.customerName)}</div>` : ''}
+                ${bill.customerPhone ? `<div><strong>Ph:</strong> ${escapeHtml(bill.customerPhone)}</div>` : ''}
+              </div>
+              <div style="text-align:right;">
+                <div>${escapeHtml(formatDateTime(bill.createdAt))}</div>
+              </div>
+            </div>
+
+            <table style="width:100%; border-collapse:collapse; font-size:9px; margin-bottom:6px;">
+              <thead>
+                <tr class="receipt-solid" style="border-bottom:1.5px solid #000;">
+                  <th style="padding:3px 2px 3px 0; text-align:left; font-weight:700;">Item</th>
+                  <th style="padding:3px 2px; text-align:center; font-weight:700;">Qty</th>
+                  <th style="padding:3px 2px; text-align:right; font-weight:700;">Rate</th>
+                  <th style="padding:3px 0 3px 2px; text-align:right; font-weight:700;">Amt</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+
+            <div class="receipt-solid-top receipt-solid" style="border-top:1.5px solid #000; border-bottom:1.5px solid #000; padding:5px 0; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:10px; font-weight:800; text-transform:uppercase;">Grand Total</span>
+              <span style="font-size:13px; font-weight:800;">${formatCurrency(bill.grandTotal)}</span>
+            </div>
+
+            <div style="text-align:center; font-size:9px; margin-top:7px; line-height:1.3;">
+              <div style="font-weight:600;">Thank you for shopping!</div>
+              <div style="font-size:8.5px; opacity:0.8;">MADINA HANDLOOM</div>
+              <div style="font-size:8px; opacity:0.75; margin-top:5px; border-top:1px dashed #999; padding-top:3px;">Powered by Athar Khan &bull; 9738623838</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function triggerPrintReceipt(bill) {
+        receiptPrintArea.innerHTML = buildReceiptHtml(bill);
+        reportPrintArea.innerHTML = '';
+        document.body.classList.remove('print-mode-report');
+        document.body.classList.add('print-mode-receipt');
+
+        setTimeout(() => {
+          window.print();
+        }, 80);
+      }
+
+      // ============================================================
+      // WHATSAPP BILL SHARING
+      // ============================================================
+      function formatWhatsAppPhone(rawPhone) {
+        const digits = String(rawPhone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10) return '91' + digits;
+        if (digits.length === 12 && digits.startsWith('91')) return digits;
+        return digits;
+      }
+
+      function buildWhatsAppBillText(bill) {
+        const lines = [
+          '*MADINA HANDLOOM*',
+          'Main Road, beside Geeta Photo Studio',
+          'Ph: +91 9393997609, +91 8310337932',
+          '--------------------------------',
+          `Bill No: #${bill.billNumber}`,
+          `Date: ${formatDateTime(bill.createdAt)}`
+        ];
+
+        if (bill.customerName) {
+          lines.push(`Customer: ${bill.customerName}`);
+        }
+
+        lines.push('--------------------------------');
+        bill.items.forEach((it) => {
+          lines.push(`• ${it.itemName}`);
+          lines.push(`  ${it.qty} ${it.unit} x ₹${Number(it.price).toFixed(2)} = *${formatCurrency(it.total)}*`);
+        });
+        lines.push('--------------------------------');
+        lines.push(`*GRAND TOTAL: ${formatCurrency(bill.grandTotal)}*`);
+        lines.push('');
+        lines.push('Thank you for shopping with us!');
+        lines.push('_Powered by Athar Khan • 9738623838_');
+
+        return lines.join('\n');
+      }
+
+      function sendBillOnWhatsApp(bill) {
+        if (!bill || !Array.isArray(bill.items) || bill.items.length === 0) {
+          showToast('Please select at least one item with quantity > 0.', 'error');
+          return;
+        }
+
+        const formattedPhone = formatWhatsAppPhone(bill.customerPhone);
+        const text = buildWhatsAppBillText(bill);
+        const encodedText = encodeURIComponent(text);
+
+        if (!formattedPhone) {
+          showToast('No phone number entered — opening WhatsApp to pick a contact.', 'info');
+          window.open(`https://wa.me/?text=${encodedText}`, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        window.open(`https://wa.me/${formattedPhone}?text=${encodedText}`, '_blank', 'noopener,noreferrer');
+      }
+
+      function handleSendActiveBillOnWhatsApp() {
+        const billData = buildCurrentBillObject();
+        if (billData.items.length === 0) {
+          showToast('Please select at least one item with quantity > 0.', 'error');
+          return;
+        }
+
+        const newBill = {
+          id: 'bill_' + Date.now(),
+          ...billData
+        };
+
+        // Save bill, refresh lists, and clear fields before opening WhatsApp
+        bills.unshift(newBill);
+        incrementBillCounter();
+        saveBillsToStorage();
+        renderRecentBills();
+        renderReport();
+        initNewBill();
+
+        showToast(`Bill #${newBill.billNumber} saved & opening WhatsApp...`);
+        sendBillOnWhatsApp(newBill);
+      }
+
+      function handlePrintActiveBill() {
+        const billData = buildCurrentBillObject();
+        if (billData.items.length === 0) {
+          showToast('Please select at least one item with quantity > 0.', 'error');
+          return;
+        }
+
+        const customerDisplay = billData.customerName
+          ? escapeHtml(billData.customerName)
+          : 'Walk-in Customer';
+
+        const summaryHtml = `
+          <div class="flex justify-between">
+            <span class="text-slate-500">Bill No</span>
+            <span class="font-mono font-bold text-slate-900">#${escapeHtml(billData.billNumber)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Customer</span>
+            <span class="font-semibold text-slate-800">${customerDisplay}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Items</span>
+            <span class="font-semibold text-slate-800">${billData.items.length} ${billData.items.length === 1 ? 'item' : 'items'}</span>
+          </div>
+          <div class="flex justify-between border-t border-slate-200 pt-1.5 mt-1.5">
+            <span class="font-bold text-slate-700">Grand Total</span>
+            <span class="font-extrabold text-emerald-700">${formatCurrency(billData.grandTotal)}</span>
+          </div>
+        `;
+
+        openConfirm(
+          'Generate & Print Bill',
+          'Generate, print, and clear this bill?',
+          () => {
+            const newBill = {
+              id: 'bill_' + Date.now(),
+              ...billData
+            };
+
+            bills.unshift(newBill);
+            incrementBillCounter();
+            saveBillsToStorage();
+            renderRecentBills();
+            renderReport();
+            initNewBill();
+
+            showToast(`Bill #${newBill.billNumber} generated (${formatCurrency(newBill.grandTotal)})!`);
+            triggerPrintReceipt(newBill);
+          },
+          {
+            summaryHtml,
+            confirmText: 'Confirm & Print',
+            confirmClass: 'px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition'
+          }
+        );
+      }
+
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('print-mode-receipt', 'print-mode-report');
+        receiptPrintArea.innerHTML = '';
+        reportPrintArea.innerHTML = '';
+      });
+
+      // ============================================================
+      // RECENT BILLS (LAST 10 DAYS)
+      // ============================================================
+      function renderRecentBills() {
+        if (bills.length === 0) {
+          recentBillsBody.innerHTML = '';
+          billsEmptyState.classList.remove('hidden');
+          return;
+        }
+
+        billsEmptyState.classList.add('hidden');
+        recentBillsBody.innerHTML = bills.map((bill) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 sm:px-6 font-mono font-bold text-slate-900">#${escapeHtml(bill.billNumber)}</td>
+            <td class="py-3.5 px-4 text-slate-600 text-xs sm:text-sm">${escapeHtml(formatDateTime(bill.createdAt))}</td>
+            <td class="py-3.5 px-4 text-slate-800">
+              ${bill.customerName ? escapeHtml(bill.customerName) : '<span class="text-slate-400">Walk-in</span>'}
+              ${bill.customerPhone ? `<div class="text-xs text-slate-500">${escapeHtml(bill.customerPhone)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold text-emerald-700">${formatCurrency(bill.grandTotal)}</td>
+            <td class="py-3.5 px-4 sm:px-6 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-action="view-bill"
+                  data-id="${escapeHtml(bill.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition"
+                >
+                  View / Print
+                </button>
+                <button
+                  type="button"
+                  data-action="delete-bill"
+                  data-id="${escapeHtml(bill.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function handleBillTableAction(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const bill = bills.find((b) => b.id === id);
+        if (!bill) return;
+
+        if (action === 'view-bill') {
+          activeViewedBill = bill;
+          viewBillContent.innerHTML = buildReceiptHtml(bill);
+          viewBillModal.classList.remove('hidden');
+        } else if (action === 'delete-bill') {
+          openConfirm(
+            'Delete Saved Bill',
+            `Delete Bill #${bill.billNumber} (${formatCurrency(bill.grandTotal)})? This cannot be undone.`,
+            () => {
+              bills = bills.filter((b) => b.id !== id);
+              saveBillsToStorage();
+              renderRecentBills();
+              if (activeTab === 'report') renderReport();
+              showToast(`Deleted Bill #${bill.billNumber}.`, 'info');
+            }
+          );
+        }
+      }
+
+      // ============================================================
+      // REPORT TAB LOGIC (CUSTOM DATE RANGE & PRINT REPORT)
+      // ============================================================
+      function updatePresetButtonStyles(activePreset) {
+        activeReportPreset = activePreset;
+        const activeStyle = 'flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white border border-emerald-600 transition whitespace-nowrap';
+        const inactiveStyle = 'flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition whitespace-nowrap';
+
+        presetTodayBtn.className = activePreset === 'today' ? activeStyle : inactiveStyle;
+        preset7DaysBtn.className = activePreset === '7days' ? activeStyle : inactiveStyle;
+        preset10DaysBtn.className = activePreset === '10days' ? activeStyle : inactiveStyle;
+      }
+
+      function applyReportPreset(preset) {
+        const today = new Date();
+        const from = new Date();
+
+        if (preset === 'today') {
+          reportFromDateInput.value = toDateInputValue(today);
+          reportToDateInput.value = toDateInputValue(today);
+          reportRangeBadge.textContent = 'Today';
+        } else if (preset === '7days') {
+          from.setDate(today.getDate() - 6);
+          reportFromDateInput.value = toDateInputValue(from);
+          reportToDateInput.value = toDateInputValue(today);
+          reportRangeBadge.textContent = 'Last 7 Days';
+        } else {
+          from.setDate(today.getDate() - (RETENTION_DAYS - 1));
+          reportFromDateInput.value = toDateInputValue(from);
+          reportToDateInput.value = toDateInputValue(today);
+          reportRangeBadge.textContent = `Last ${RETENTION_DAYS} Days`;
+        }
+
+        updatePresetButtonStyles(preset);
+        renderReport();
+      }
+
+      function getFilteredReportBills() {
+        const fromStr = reportFromDateInput.value;
+        const toStr = reportToDateInput.value;
+
+        let fromTime = -Infinity;
+        let toTime = Infinity;
+
+        if (fromStr) {
+          const [fy, fm, fd] = fromStr.split('-').map(Number);
+          fromTime = new Date(fy, fm - 1, fd, 0, 0, 0, 0).getTime();
+        }
+        if (toStr) {
+          const [ty, tm, td] = toStr.split('-').map(Number);
+          toTime = new Date(ty, tm - 1, td, 23, 59, 59, 999).getTime();
+        }
+
+        return bills.filter((bill) => {
+          const t = new Date(bill.createdAt).getTime();
+          return t >= fromTime && t <= toTime;
+        });
+      }
+
+      function renderReport() {
+        const filtered = getFilteredReportBills();
+        const totalBills = filtered.length;
+        const totalRevenue = filtered.reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
+        const totalItemsCount = filtered.reduce((sum, b) => {
+          const billItems = Array.isArray(b.items) ? b.items : [];
+          return sum + billItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        }, 0);
+
+        kpiTotalBills.textContent = String(totalBills);
+        kpiTotalRevenue.textContent = formatCurrency(totalRevenue);
+        kpiTotalItems.textContent = Number.isInteger(totalItemsCount)
+          ? String(totalItemsCount)
+          : totalItemsCount.toFixed(2);
+
+        if (activeReportPreset === 'custom') {
+          reportRangeBadge.textContent = `${reportFromDateInput.value || 'Start'} to ${reportToDateInput.value || 'End'}`;
+        }
+
+        if (filtered.length === 0) {
+          reportBillsBody.innerHTML = '';
+          reportEmptyState.classList.remove('hidden');
+          return;
+        }
+
+        reportEmptyState.classList.add('hidden');
+        reportBillsBody.innerHTML = filtered.map((bill) => {
+          const itemsCount = Array.isArray(bill.items) ? bill.items.length : 0;
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3.5 px-4 sm:px-6 font-mono font-bold text-slate-900">#${escapeHtml(bill.billNumber)}</td>
+              <td class="py-3.5 px-4 text-slate-600 text-xs sm:text-sm">${escapeHtml(formatDateTime(bill.createdAt))}</td>
+              <td class="py-3.5 px-4 text-slate-800">
+                ${bill.customerName ? escapeHtml(bill.customerName) : '<span class="text-slate-400">Walk-in</span>'}
+                ${bill.customerPhone ? `<div class="text-xs text-slate-500">${escapeHtml(bill.customerPhone)}</div>` : ''}
+              </td>
+              <td class="py-3.5 px-4 text-center font-semibold text-slate-700">${itemsCount}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-emerald-700">${formatCurrency(bill.grandTotal)}</td>
+              <td class="py-3.5 px-4 sm:px-6 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-action="view-bill"
+                    data-id="${escapeHtml(bill.id)}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition"
+                  >
+                    View / Print
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete-bill"
+                    data-id="${escapeHtml(bill.id)}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function handlePrintReport() {
+        const filtered = getFilteredReportBills();
+        const totalBills = filtered.length;
+        const totalRevenue = filtered.reduce((sum, b) => sum + (Number(b.grandTotal) || 0), 0);
+        const totalItemsCount = filtered.reduce((sum, b) => {
+          const billItems = Array.isArray(b.items) ? b.items : [];
+          return sum + billItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        }, 0);
+
+        const fromLabel = reportFromDateInput.value || 'Start';
+        const toLabel = reportToDateInput.value || 'End';
+
+        const rowsHtml = filtered.length === 0
+          ? `<tr><td colspan="5" style="padding:16px; text-align:center; color:#555;">No bills found for this date range.</td></tr>`
+          : filtered.map((b) => `
+            <tr style="border-bottom:1px solid #d1d5db;">
+              <td style="padding:7px 6px; font-family:monospace; font-weight:700;">#${escapeHtml(b.billNumber)}</td>
+              <td style="padding:7px 6px; font-size:11px;">${escapeHtml(formatDateTime(b.createdAt))}</td>
+              <td style="padding:7px 6px;">${b.customerName ? escapeHtml(b.customerName) : 'Walk-in'}${b.customerPhone ? ' (' + escapeHtml(b.customerPhone) + ')' : ''}</td>
+              <td style="padding:7px 6px; text-align:center;">${Array.isArray(b.items) ? b.items.length : 0}</td>
+              <td style="padding:7px 6px; text-align:right; font-weight:700;">${formatCurrency(b.grandTotal)}</td>
+            </tr>
+          `).join('');
+
+        reportPrintArea.innerHTML = `
+          <div style="color:#000; font-family:'Inter', Arial, sans-serif;">
+            <div style="border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end;">
+              <div>
+                <h1 style="margin:0; font-size:20px; font-weight:800;">MADINA HANDLOOM</h1>
+                <p style="margin:2px 0 0; font-size:12px;">Main Road, beside Geeta Photo Studio</p>
+                <p style="margin:2px 0 0; font-size:11px;">Ph: +91 9393997609, +91 8310337932</p>
+              </div>
+              <div style="text-align:right; font-size:12px;">
+                <div style="font-weight:800; font-size:14px;">SALES REPORT</div>
+                <div>Period: <strong>${escapeHtml(fromLabel)}</strong> to <strong>${escapeHtml(toLabel)}</strong></div>
+                <div>Printed: ${escapeHtml(formatDateTime(new Date()))}</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-bottom:16px;">
+              <div style="flex:1; border:1px solid #000; padding:10px; border-radius:6px;">
+                <div style="font-size:11px; text-transform:uppercase; font-weight:600;">Total Bills</div>
+                <div style="font-size:18px; font-weight:800; margin-top:2px;">${totalBills}</div>
+              </div>
+              <div style="flex:1; border:1px solid #000; padding:10px; border-radius:6px;">
+                <div style="font-size:11px; text-transform:uppercase; font-weight:600;">Total Revenue</div>
+                <div style="font-size:18px; font-weight:800; margin-top:2px;">${formatCurrency(totalRevenue)}</div>
+              </div>
+              <div style="flex:1; border:1px solid #000; padding:10px; border-radius:6px;">
+                <div style="font-size:11px; text-transform:uppercase; font-weight:600;">Total Items Sold</div>
+                <div style="font-size:18px; font-weight:800; margin-top:2px;">${Number.isInteger(totalItemsCount) ? totalItemsCount : totalItemsCount.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <thead>
+                <tr style="border-top:1.5px solid #000; border-bottom:1.5px solid #000; background:#f3f4f6;">
+                  <th style="padding:8px 6px; text-align:left;">Bill No</th>
+                  <th style="padding:8px 6px; text-align:left;">Date & Time</th>
+                  <th style="padding:8px 6px; text-align:left;">Customer</th>
+                  <th style="padding:8px 6px; text-align:center;">Items</th>
+                  <th style="padding:8px 6px; text-align:right;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+              <tfoot>
+                <tr style="border-top:1.5px solid #000;">
+                  <td colspan="4" style="padding:8px 6px; text-align:right; font-weight:800;">GRAND TOTAL:</td>
+                  <td style="padding:8px 6px; text-align:right; font-weight:800; font-size:14px;">${formatCurrency(totalRevenue)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+
+        receiptPrintArea.innerHTML = '';
+        document.body.classList.remove('print-mode-receipt');
+        document.body.classList.add('print-mode-report');
+
+        setTimeout(() => {
+          window.print();
+        }, 80);
+      }
+
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      tabItemsBtn.addEventListener('click', () => switchTab('items'));
+      tabBillingBtn.addEventListener('click', () => switchTab('billing'));
+      tabReportBtn.addEventListener('click', () => switchTab('report'));
+
+      itemForm.addEventListener('submit', handleItemSubmit);
+      itemCancelBtn.addEventListener('click', resetItemForm);
+      itemsTableBody.addEventListener('click', handleItemsTableClick);
+
+      addRowBtn.addEventListener('click', () => {
+        currentBillRows.push(createEmptyRow());
+        renderBillingRows();
+      });
+      billingRowsContainer.addEventListener('change', handleBillingRowChange);
+      billingRowsContainer.addEventListener('input', handleBillingRowChange);
+      billingRowsContainer.addEventListener('click', handleBillingRowClick);
+
+      saveBillBtn.addEventListener('click', handleSaveBill);
+      printBillBtn.addEventListener('click', handlePrintActiveBill);
+      whatsappBillBtn.addEventListener('click', handleSendActiveBillOnWhatsApp);
+      clearBillBtn.addEventListener('click', () => {
+        openConfirm('Clear Current Bill', 'Clear all entered items and start a fresh bill?', () => {
+          initNewBill();
+          showToast('Bill cleared.', 'info');
+        });
+      });
+
+      recentBillsBody.addEventListener('click', handleBillTableAction);
+      reportBillsBody.addEventListener('click', handleBillTableAction);
+
+      // Report date listeners
+      presetTodayBtn.addEventListener('click', () => applyReportPreset('today'));
+      preset7DaysBtn.addEventListener('click', () => applyReportPreset('7days'));
+      preset10DaysBtn.addEventListener('click', () => applyReportPreset('10days'));
+      reportFromDateInput.addEventListener('change', () => {
+        updatePresetButtonStyles('custom');
+        renderReport();
+      });
+      reportToDateInput.addEventListener('change', () => {
+        updatePresetButtonStyles('custom');
+        renderReport();
+      });
+      printReportBtn.addEventListener('click', handlePrintReport);
+
+      // Modals
+      confirmCancelBtn.addEventListener('click', closeConfirm);
+      confirmOkBtn.addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+      closeViewModalBtn.addEventListener('click', () => viewBillModal.classList.add('hidden'));
+      modalCloseBtn.addEventListener('click', () => viewBillModal.classList.add('hidden'));
+      modalWhatsappBtn.addEventListener('click', () => {
+        if (activeViewedBill) sendBillOnWhatsApp(activeViewedBill);
+      });
+      modalPrintBtn.addEventListener('click', () => {
+        if (activeViewedBill) triggerPrintReceipt(activeViewedBill);
+      });
+
+      // ============================================================
+      // INITIALIZE APP
+      // ============================================================
+      function init() {
+        try {
+          applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || 'emerald');
+        } catch {
+          applyTheme('emerald');
+        }
+
+        document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyTheme(btn.dataset.themeChoice);
+            showToast(`Theme switched to ${btn.title}`, 'info');
+          });
+        });
+
+        loadItems();
+        loadAndCleanupBills();
+        renderItemsTable();
+        renderRecentBills();
+        initNewBill();
+        applyReportPreset('10days');
+        switchTab('billing');
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
